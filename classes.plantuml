@@ -1,0 +1,210 @@
+@startuml classes
+set namespaceSeparator none
+skinparam nodesep 15
+skinparam ranksep 15
+skinparam linetype ortho
+left to right direction
+
+
+skinparam Padding 2
+class "AggregatedStats" as app.stats.AggregatedStats {
+  num_replications
+  replications : List[ReplicationStats]
+  results : Dict
+  get_confidence_interval(metric_name: str, confidence: float) -> tuple
+  to_dataframe() -> pd.DataFrame
+}
+class "CafeteriaSimulation" as app.main.CafeteriaSimulation {
+  cashier_bank
+  cold_service
+  config
+  customers_in_system : Dict[int, Customer]
+  drink_station
+  engine
+  hot_service
+  next_customer_id : int
+  next_group_id : int
+  queue_monitor
+  replication_id : int
+  rng
+  stats_collector
+  run() -> ReplicationStats
+}
+class "CashierBank" as app.servers.CashierBank {
+  cashiers
+  num_cashiers : int
+  get_all_cashiers() -> list[Cashier]
+  select_shortest_queue() -> Cashier
+}
+class "Cashier" as app.servers.Cashier {
+  base_overhead : float
+  cashier_id : int
+  cold_range : Tuple[float, float]
+  drink_range : Tuple[float, float]
+  hot_range : Tuple[float, float]
+  generate_service_time(customer: Customer) -> float
+}
+class "ColdServicePoint" as app.servers.ColdServicePoint {
+  service_range : Tuple[float, float]
+  generate_service_time(customer: Customer) -> float
+}
+class "Customer" as app.entities.Customer {
+  arrival_time : float
+  cashier_arrival_time : Optional[float]
+  cashier_id : Optional[int]
+  cashier_service_end : Optional[float]
+  cashier_service_start : Optional[float]
+  cold_arrival_time : Optional[float]
+  cold_service_end : Optional[float]
+  cold_service_start : Optional[float]
+  customer_id : int
+  drink_arrival_time : Optional[float]
+  drink_service_end : Optional[float]
+  group_id : int
+  hot_arrival_time : Optional[float]
+  hot_service_end : Optional[float]
+  hot_service_start : Optional[float]
+  route : Route
+  get_cashier_waiting_time() -> float
+  get_cold_waiting_time() -> float
+  get_hot_waiting_time() -> float
+  get_total_time_in_system() -> float
+  get_total_waiting_time() -> float
+  is_complete() -> bool
+}
+class "DrinkStation" as app.servers.DrinkStation {
+  service_range : Tuple[float, float]
+  generate_service_time(customer: Customer) -> float
+}
+class "EventQueue" as app.engine.EventQueue {
+  clear()
+  get_next() -> Optional[Event]
+  is_empty() -> bool
+  peek_next() -> Optional[Event]
+  schedule(time: float, event_type: EventType, data: Any) -> Event
+  size() -> int
+}
+class "ExperimentConfig" as app.config.ExperimentConfig {
+  description : str
+  label : str
+  num_replications : int
+  sim_config
+}
+class "ExperimentRunner" as app.experiments.ExperimentRunner {
+  aggregated_stats : Optional[AggregatedStats]
+  config
+  replications : List[ReplicationStats], list
+  cancel()
+  get_results() -> Optional[AggregatedStats]
+  run(parallel: bool, max_workers int, progress_callback) -> AggregatedStats
+}
+class "HotServicePoint" as app.servers.HotServicePoint {
+  service_range : Tuple[float, float]
+  generate_service_time(customer: Customer) -> float
+}
+class "Queue" as app.queues.Queue {
+  name : str
+  stats
+  dequeue(current_time: float) -> Optional[Customer]
+  enqueue(customer: Customer, current_time: float)
+  get_waiting_time(customer_id: int, current_time: float) -> float
+  is_empty() -> bool
+  length() -> int
+  peek() -> Optional[Customer]
+}
+class "QueueMonitor" as app.queues.QueueMonitor {
+  queues : dict[str, Queue]
+  samples : List[dict]
+  get_all_waiting_times() -> List[float]
+  get_average_total_length(simulation_end_time: float) -> float
+  get_combined_max_length() -> int
+  get_total_max_length() -> int
+  register_queue(queue: Queue)
+  take_snapshot(current_time: float)
+}
+class "QueueStats" as app.queues.QueueStats {
+  area_under_curve : float
+  last_change_time : float
+  last_length : int
+  max_length : int
+  queue_name : str
+  total_arrivals : int
+  total_departures : int
+  waiting_times : List[float]
+  get_average_waiting_time() -> float
+  get_max_waiting_time() -> float
+  get_time_average_length(simulation_end_time: float) -> float
+  update_time_average(current_time: float, new_length: int)
+}
+class "Server" as app.servers.Server {
+  busy_processes : int
+  current_customers : list[Optional[Customer]]
+  last_service_start_times : list[float]
+  name : str
+  processes : int
+  queue: Optional[Queue]
+  rng: Generator
+  service_times : list[float]
+  total_busy_time : float
+  can_serve_immediately() -> bool
+  end_service(process_index: int, current_time: float) -> Customer
+  {abstract}generate_service_time(customer: Customer) -> float
+  get_average_service_time() -> float
+  get_utilization(simulation_time: float) -> float
+  start_service(customer: Customer, current_time: float) -> Tuple[float, int]
+}
+class "SimulationEngine" as app.engine.SimulationEngine {
+  current_time : float
+  event_queue
+  pause()
+  register_handler(event_type: EventType, handler: Callable[[Event], None])
+  reset()
+  run(until: Optional[float], max_events: Optional[int])
+  schedule_event(time: float, event_type: EventType, data: Any) -> Event
+  stop()
+}
+class "SimulationVisualizer" as app.viz.SimulationVisualizer {
+  replications
+  stats
+  create_summary_dashboard(figsize: Tuple[int, int]) -> plt.Figure
+  plot_all_queues_time_series(figsize: Tuple[int, int]) -> plt.Figure
+  plot_queue_comparison(figsize: Tuple[int, int]) -> plt.Figure
+  plot_route_comparison(figsize: Tuple[int, int]) -> plt.Figure
+  plot_system_occupancy_time_series(figsize: Tuple[int, int]) -> plt.Figure
+  plot_waiting_time_by_route(figsize: Tuple[int, int]) -> plt.Figure
+}
+class "StatsCollector" as app.stats.StatsCollector {
+  num_cachiers : int
+  replication_id : int
+  simulation_length : float
+  stats
+  warmup_time : float
+  add_completed_customer(customer: Customer)
+  finalize(queue_monitor, servers: Dict[str, any], simulation_end_time: float)
+  start_collecting()
+  take_system_snapshot(current_time: float, queue_lengths: Dict[str, int])
+  update_system_count(current_time: float, change: int)
+}
+app.servers.Cashier --|> app.servers.Server
+app.servers.ColdServicePoint --|> app.servers.Server
+app.servers.DrinkStation --|> app.servers.Server
+app.servers.HotServicePoint --|> app.servers.Server
+app.main.CafeteriaSimulation --> app.entities.Customer
+app.queues.QueueMonitor --> app.queues.Queue
+app.engine.EventQueue --* app.engine.SimulationEngine
+app.engine.SimulationEngine --* app.main.CafeteriaSimulation
+app.queues.Queue --* app.servers.Server
+app.queues.QueueMonitor --* app.main.CafeteriaSimulation
+app.queues.QueueStats --* app.queues.Queue
+app.servers.CashierBank --* app.main.CafeteriaSimulation
+app.servers.Cashier --* app.servers.CashierBank
+app.servers.ColdServicePoint --* app.main.CafeteriaSimulation
+app.servers.DrinkStation --* app.main.CafeteriaSimulation
+app.servers.HotServicePoint --* app.main.CafeteriaSimulation
+app.stats.AggregatedStats --* app.experiments.ExperimentRunner
+app.stats.StatsCollector --* app.main.CafeteriaSimulation
+app.config.ExperimentConfig --o app.experiments.ExperimentRunner
+app.stats.AggregatedStats --o app.viz.SimulationVisualizer
+
+
+@enduml

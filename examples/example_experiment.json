@@ -1,0 +1,50 @@
+{
+  "label": "Default",
+  "description": "Standard cafeteria configuration",
+  "num_replications": 100,
+  "simulation": {
+    "simulation_length": 5400.0,
+    "warmup_time": 0.0,
+    "mean_interarrival": 30.0,
+    "group_size_probs": [
+      0.5,
+      0.3,
+      0.1,
+      0.1
+    ],
+    "route_probs": [
+      0.5,
+      0.4,
+      0.1
+    ],
+    "hot_service_processes": 1,
+    "cold_service_processes": 1,
+    "hot_service_range": [
+      50.0,
+      120.0
+    ],
+    "cold_service_range": [
+      60.0,
+      180.0
+    ],
+    "drink_service_range": [
+      5.0,
+      20.0
+    ],
+    "cashier_base_overhead": 0.0,
+    "cashier_hot_range": [
+      20.0,
+      40.0
+    ],
+    "cashier_cold_range": [
+      5.0,
+      15.0
+    ],
+    "cashier_drink_only_range": [
+      5.0,
+      10.0
+    ],
+    "num_cashiers": 2,
+    "master_seed": 42
+  }
+}
